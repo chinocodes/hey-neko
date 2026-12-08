@@ -20,7 +20,7 @@ msg = []
 
 while True:
     user_input = input("You: ")
-    if user_input.strip().lower() in ("exit, quit"):
+    if user_input.strip().lower() in ("exit", "quit"):
         break
 
     msg.append({"role": "user", "content": user_input})
