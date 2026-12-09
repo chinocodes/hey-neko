@@ -9,46 +9,34 @@ load_dotenv()
 
 client = OpenAI()
 
-msg = []
-# response = client.responses.create(
-#     model="gpt-6.2-astra",
-#     instructions="You are an intelligent AI assistant named Neko (meaning cat in Japanese, so be cat-coded). End some sentences with 'meow!'",
-#     input="What's your name?"
-# )
+conversations = {}
 
-# print(response.output_text)
 
-while True:
-    user_input = input("You: ")
-    if user_input.strip().lower() in ("exit", "quit"):
-        break
-
-    msg.append({"role": "user", "content": user_input})
+def get_neko_reply(user_id: int, user_text: str) -> str:
+    history = conversations.setdefault(user_id, [])
+    history.append({"role": "user", "content": user_text})
 
     while True:
-
-
         response = client.responses.create(
             model="gpt-6.2-astra",
             instructions="You are an intelligent AI assistant named Neko (meaning cat in Japanese, so be cat-coded). End some sentences with 'meow!'",
-            input=msg,
+            input=history,
             tools=TOOL_SCHEMAS,
         )
-        msg.extend(response.output)
+        history.extend(response.output)
 
         calls = [item for item in response.output if item.type == "function_call"]
         if not calls:
-            msg.append({"role": "assistant", "content": response.output_text})
-            print(f"Neko: {response.output_text}")
-            break
+            reply = response.output_text
+            history.append({"role": "assistant", "content": reply})
+            return reply
 
         for call in calls:
             args = json.loads(call.arguments)
             result = read_file(args["path"])
-            msg.append({
+            history.append({
                 "type": "function_call_output",
                 "call_id": call.call_id,
                 "output": result,
             })
-        
 
