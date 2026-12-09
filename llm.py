@@ -4,6 +4,9 @@ from dotenv import load_dotenv
 from tools.tool_schemas import TOOL_SCHEMAS
 from tools.read_file import read_file
 import json
+import asyncio
+import os
+import discord
 
 load_dotenv()
 
@@ -40,3 +43,33 @@ def get_neko_reply(user_id: int, user_text: str) -> str:
                 "output": result,
             })
 
+
+intents = discord.Intents.default()
+intents.message_content = True
+bot = discord.Client(intents=intents)
+
+
+@bot.event
+async def on_ready():
+    print(f"Neko is online, meow!")
+
+@bot.event
+async def on_message(message):
+    # preventing neko from replying to bots
+    if message.author.bot:
+        return
+    # only respond to me
+    if message.author.id != int(os.getenv("DISCORD_USER_ID", "0")):
+        return
+    
+    reply = await asyncio.to_thread(
+        get_neko_reply,
+        message.author.id,
+        message.content,
+    )
+    await message.reply(reply)
+
+
+bot.run(os.environ["DISCORD_BOT_TOKEN"])
+
+    
